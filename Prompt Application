@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soft Life Image Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FAF6F1;
+    --cream-deep: #F2EBE1;
+    --blush: #E8D5C4;
+    --blush-mid: #D9C0AA;
+    --champagne: #C9A882;
+    --champagne-dark: #A8825A;
+    --warm-brown: #5C3D2A;
+    --ink: #2C1A0E;
+    --ink-soft: #6B4C35;
+    --ink-muted: #9B7A60;
+    --white: #FFFDF9;
+    --card-shadow: 0 4px 32px rgba(92,61,42,0.07), 0 1px 4px rgba(92,61,42,0.05);
+    --card-shadow-hover: 0 8px 48px rgba(92,61,42,0.13), 0 2px 8px rgba(92,61,42,0.08);
+    --border: rgba(201,168,130,0.25);
+    --border-soft: rgba(201,168,130,0.15);
+    --radius: 18px;
+    --radius-sm: 10px;
+    --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+ 
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  html { scroll-behavior: smooth; }
+ 
+  body {
+    font-family: 'Jost', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    font-weight: 300;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+ 
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+ 
+  /* ─── HEADER ─── */
+  header {
+    position: relative;
+    padding: 56px 48px 40px;
+    text-align: center;
+    border-bottom: 1px solid var(--border-soft);
+    background: linear-gradient(180deg, var(--white) 0%, var(--cream) 100%);
+    overflow: hidden;
+  }
+ 
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--champagne), transparent);
+  }
+ 
+  .header-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    opacity: 0.45;
+  }
+ 
+  .header-ornament span {
+    display: block;
+    width: 48px;
+    height: 1px;
+    background: var(--champagne-dark);
+  }
+ 
+  .header-ornament i {
+    font-size: 10px;
+    color: var(--champagne-dark);
+    letter-spacing: 4px;
+    font-style: normal;
+    font-family: 'Jost', sans-serif;
+    font-weight: 400;
+    text-transform: uppercase;
+  }
+ 
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(2.6rem, 5vw, 4.2rem);
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+ 
+  h1 em {
+    font-style: italic;
+    color: var(--champagne-dark);
+  }
+ 
+  .header-sub {
+    font-family: 'Jost', sans-serif;
+    font-weight: 300;
+    font-size: 0.88rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+ 
+  /* ─── MAIN LAYOUT ─── */
+  .main-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+    position: relative;
+    z-index: 1;
+  }
+ 
+  .engine-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    margin-bottom: 40px;
+  }
+ 
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    padding: 32px;
+    transition: box-shadow var(--transition);
+  }
+ 
+  .card:hover { box-shadow: var(--card-shadow-hover); }
+ 
+  .card-label {
+    font-family: 'Jost', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--champagne-dark);
+    font-weight: 500;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+ 
+  .card-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+ 
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 1.65rem;
+    color: var(--ink);
+    margin-bottom: 24px;
+    letter-spacing: -0.01em;
+  }
+ 
+  /* ─── FORM ELEMENTS ─── */
+  .field {
+    margin-bottom: 20px;
+  }
+ 
+  label {
+    display: block;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+ 
+  input[type="text"],
+  textarea,
+  select {
+    width: 100%;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 300;
+    color: var(--ink);
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+ 
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--champagne);
+    background: var(--white);
+    box-shadow: 0 0 0 3px rgba(201,168,130,0.15);
+  }
+ 
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.6;
+  }
+ 
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23C9A882' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 40px;
+    cursor: pointer;
+  }
+ 
+  /* Selectors row */
+  .selectors-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+ 
+  /* Image uploader */
+  .image-uploader {
+    border: 2px dashed var(--blush-mid);
+    border-radius: var(--radius-sm);
+    background: var(--cream-deep);
+    padding: 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition);
+    position: relative;
+    margin-bottom: 20px;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+ 
+  .image-uploader:hover {
+    border-color: var(--champagne);
+    background: var(--blush);
+  }
+ 
+  .image-uploader input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+ 
+  .upload-icon {
+    font-size: 1.8rem;
+    margin-bottom: 4px;
+    opacity: 0.4;
+  }
+ 
+  .upload-text {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+ 
+  #imagePreview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: calc(var(--radius-sm) - 2px);
+    display: none;
+  }
+ 
+  /* ─── BUTTONS ─── */
+  .btn-generate {
+    width: 100%;
+    padding: 16px 32px;
+    background: linear-gradient(135deg, var(--warm-brown) 0%, var(--ink) 100%);
+    color: var(--cream);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+ 
+  .btn-generate::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--champagne-dark) 0%, var(--warm-brown) 100%);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+ 
+  .btn-generate:hover::after { opacity: 1; }
+  .btn-generate span { position: relative; z-index: 1; }
+  .btn-generate:active { transform: scale(0.98); }
+ 
+  /* Example pills */
+  .example-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 8px;
+  }
+ 
+  .pill {
+    background: var(--cream-deep);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 5px 14px;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all var(--transition);
+    font-weight: 400;
+    letter-spacing: 0.03em;
+  }
+ 
+  .pill:hover {
+    background: var(--blush);
+    border-color: var(--champagne);
+    color: var(--warm-brown);
+  }
+ 
+  /* ─── OUTPUT PANEL ─── */
+  .output-field {
+    margin-bottom: 22px;
+    animation: fadeUp 0.5s ease both;
+  }
+ 
+  .output-field:nth-child(1) { animation-delay: 0.05s; }
+  .output-field:nth-child(2) { animation-delay: 0.1s; }
+  .output-field:nth-child(3) { animation-delay: 0.15s; }
+  .output-field:nth-child(4) { animation-delay: 0.2s; }
+  .output-field:nth-child(5) { animation-delay: 0.25s; }
+ 
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+ 
+  .output-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+ 
+  .output-label-text {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--champagne-dark);
+    font-weight: 500;
+  }
+ 
+  .btn-copy {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all var(--transition);
+    font-weight: 400;
+  }
+ 
+  .btn-copy:hover {
+    background: var(--cream-deep);
+    border-color: var(--champagne);
+    color: var(--warm-brown);
+  }
+ 
+  .btn-copy.copied {
+    background: var(--blush);
+    border-color: var(--champagne-dark);
+    color: var(--warm-brown);
+  }
+ 
+  .output-content {
+    background: var(--cream);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    font-size: 0.86rem;
+    line-height: 1.7;
+    color: var(--ink);
+    min-height: 52px;
+    position: relative;
+    transition: all var(--transition);
+  }
+ 
+  .output-content.empty {
+    color: var(--ink-muted);
+    font-style: italic;
+    font-size: 0.8rem;
+  }
+ 
+  .output-content.keyword-display {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.1rem;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--warm-brown);
+    text-align: center;
+    padding: 20px;
+    background: linear-gradient(135deg, var(--cream) 0%, var(--cream-deep) 100%);
+    border: 1px solid var(--border);
+  }
+ 
+  .output-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+ 
+  .btn-action {
+    flex: 1;
+    padding: 11px;
+    border-radius: var(--radius-sm);
+    font-family: 'Jost', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+ 
+  .btn-regen {
+    background: var(--cream-deep);
+    border: 1px solid var(--champagne);
+    color: var(--warm-brown);
+  }
+ 
+  .btn-regen:hover {
+    background: var(--blush);
+    border-color: var(--champagne-dark);
+  }
+ 
+  .btn-clear {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--ink-muted);
+  }
+ 
+  .btn-clear:hover {
+    border-color: var(--blush-mid);
+    color: var(--ink-soft);
+  }
+ 
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--ink-muted);
+  }
+ 
+  .empty-state-icon {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+    opacity: 0.25;
+  }
+ 
+  .empty-state p {
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    line-height: 1.8;
+  }
+ 
+  /* ─── SECTION DIVIDER ─── */
+  .section-divider {
+    text-align: center;
+    margin: 48px 0 32px;
+    position: relative;
+  }
+ 
+  .section-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--border-soft);
+  }
+ 
+  .section-divider span {
+    position: relative;
+    background: var(--cream);
+    padding: 0 20px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--champagne-dark);
+  }
+ 
+  /* ─── TABS ─── */
+  .tabs-header {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    background: var(--cream-deep);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-soft);
+  }
+ 
+  .tab-btn {
+    flex: 1;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 400;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+ 
+  .tab-btn.active {
+    background: var(--white);
+    color: var(--warm-brown);
+    font-weight: 500;
+    box-shadow: 0 2px 8px rgba(92,61,42,0.08);
+  }
+ 
+  .tab-btn:hover:not(.active) {
+    color: var(--ink-soft);
+    background: rgba(255,255,255,0.5);
+  }
+ 
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; animation: fadeIn 0.3s ease; }
+ 
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+ 
+  /* Library cards */
+  .library-card {
+    background: var(--cream);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+ 
+  .library-card h4 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+ 
+  .library-card .style-tag {
+    display: inline-block;
+    background: var(--blush);
+    color: var(--warm-brown);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 100px;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+ 
+  .library-card p {
+    font-size: 0.84rem;
+    color: var(--ink-soft);
+    line-height: 1.7;
+    margin-bottom: 10px;
+  }
+ 
+  .library-card .example-prompt {
+    background: var(--white);
+    border-left: 2px solid var(--champagne);
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    font-style: italic;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    line-height: 1.6;
+  }
+ 
+  /* ─── CAPTION LIBRARY ─── */
+  .caption-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+ 
+  .caption-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 22px;
+    transition: all var(--transition);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+ 
+  .caption-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+ 
+  .caption-card.soft::before { background: linear-gradient(90deg, var(--blush), var(--champagne)); }
+  .caption-card.cold::before { background: linear-gradient(90deg, #B8C4CC, #9AAAB8); }
+  .caption-card.luxury::before { background: linear-gradient(90deg, var(--champagne), var(--champagne-dark)); }
+  .caption-card.dangerous::before { background: linear-gradient(90deg, var(--warm-brown), var(--ink)); }
+  .caption-card.becoming::before { background: linear-gradient(90deg, var(--blush-mid), var(--champagne-dark)); }
+ 
+  .caption-card:hover {
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-2px);
+  }
+ 
+  .caption-card h4 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 8px;
+    margin-top: 8px;
+  }
+ 
+  .caption-card p {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    margin-bottom: 14px;
+    font-style: italic;
+  }
+ 
+  .caption-card .use-caption-btn {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--champagne-dark);
+    font-weight: 500;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    font-family: 'Jost', sans-serif;
+    transition: color var(--transition);
+  }
+ 
+  .caption-card .use-caption-btn:hover { color: var(--warm-brown); }
+ 
+  /* ─── CONTENT STRATEGY ─── */
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+ 
+  .time-block {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 24px;
+  }
+ 
+  .time-block .time-header {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--champagne-dark);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+ 
+  .time-block h4 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+ 
+  .time-block p {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+ 
+  .style-use-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+ 
+  .style-use-card {
+    background: var(--cream);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    padding: 18px;
+  }
+ 
+  .style-use-card .suc-name {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+ 
+  .style-use-card.soft .suc-name { color: var(--champagne-dark); }
+  .style-use-card.bridge .suc-name { color: #8B9E8A; }
+  .style-use-card.baddie .suc-name { color: #C08040; }
+  .style-use-card.ruthless .suc-name { color: var(--warm-brown); }
+ 
+  .style-use-card p {
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+ 
+  /* ─── BEST PRACTICES ─── */
+  .best-practices {
+    background: linear-gradient(135deg, var(--cream-deep) 0%, var(--blush) 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px 40px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+ 
+  .bp-icon {
+    font-size: 2rem;
+    opacity: 0.5;
+  }
+ 
+  .bp-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+ 
+  .bp-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    list-style: none;
+  }
+ 
+  .bp-rules li {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    padding-left: 16px;
+    position: relative;
+    line-height: 1.5;
+  }
+ 
+  .bp-rules li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--champagne-dark);
+    font-size: 0.7rem;
+  }
+ 
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: var(--cream);
+    padding: 12px 24px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 400;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    z-index: 1000;
+  }
+ 
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+ 
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    header { padding: 40px 24px 32px; }
+    .main-container { padding: 28px 20px 60px; }
+    .engine-grid { grid-template-columns: 1fr; }
+    .selectors-row { grid-template-columns: 1fr 1fr; }
+    .strategy-grid { grid-template-columns: 1fr; }
+    .style-use-grid { grid-template-columns: 1fr 1fr; }
+    .best-practices { grid-template-columns: 1fr; gap: 16px; padding: 24px; }
+    .bp-rules { grid-template-columns: 1fr; }
+    .caption-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+ 
+  @media (max-width: 600px) {
+    h1 { font-size: 2.2rem; }
+    .selectors-row { grid-template-columns: 1fr; }
+    .caption-grid { grid-template-columns: 1fr; }
+    .style-use-grid { grid-template-columns: 1fr; }
+    .tabs-header { flex-wrap: wrap; }
+  }
+ 
+  /* ─── LOADING STATE ─── */
+  .btn-generate.loading span::after {
+    content: '...';
+    animation: dots 1s infinite;
+  }
+ 
+  @keyframes dots {
+    0%, 100% { content: '.'; }
+    33% { content: '..'; }
+    66% { content: '...'; }
+  }
+ 
+  /* Shimmer on generation */
+  .output-content.generating {
+    background: linear-gradient(90deg, var(--cream) 25%, var(--blush) 50%, var(--cream) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    color: transparent;
+  }
+ 
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+ 
+  .full-width { grid-column: 1 / -1; }
+ 
+  /* ─── PRESETS BAR ─── */
+  .presets-bar {
+    margin-bottom: 28px;
+  }
+ 
+  .presets-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 500;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+ 
+  .presets-label::before,
+  .presets-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-soft);
+  }
+ 
+  .presets-scroll {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+ 
+  .preset-btn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 18px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-family: 'Jost', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all var(--transition);
+    white-space: nowrap;
+    box-shadow: 0 1px 6px rgba(92,61,42,0.05);
+  }
+ 
+  .preset-btn:hover {
+    border-color: var(--champagne);
+    color: var(--warm-brown);
+    box-shadow: 0 3px 14px rgba(92,61,42,0.1);
+    transform: translateY(-1px);
+  }
+ 
+  .preset-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--cream);
+    box-shadow: 0 4px 16px rgba(44,26,14,0.2);
+  }
+ 
+  .preset-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+ 
+  /* dot colours per preset category */
+  .preset-btn[data-preset="soft-morning"] .preset-dot    { background: #E8C9B5; }
+  .preset-btn[data-preset="soft-trust"] .preset-dot      { background: #D9A890; }
+  .preset-btn[data-preset="becoming-her"] .preset-dot    { background: #C4A870; }
+  .preset-btn[data-preset="soft-power"] .preset-dot      { background: #A89870; }
+  .preset-btn[data-preset="baddie-alter-ego"] .preset-dot { background: #C07840; }
+  .preset-btn[data-preset="ruthless-authority"] .preset-dot { background: #6B3A22; }
+  .preset-btn[data-preset="cover-statement"] .preset-dot { background: #3A2010; }
+  .preset-btn[data-preset="editorial-collage"] .preset-dot { background: #8A7060; }
+ 
+  .preset-btn.active .preset-dot { background: var(--champagne) !important; }
+ 
+  /* preset guidance badge inside inputs panel */
+  .preset-guidance {
+    background: linear-gradient(135deg, var(--cream-deep), var(--blush));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+ 
+  .preset-guidance.visible { display: block; }
+ 
+  .preset-guidance-name {
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--champagne-dark);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+ 
+  .preset-guidance-text {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+ 
+  .preset-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+ 
+  .preset-meta-tag {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+</style>
+</head>
+<body>
+ 
+<header>
+  <div class="header-ornament">
+    <span></span>
+    <i>Private Creative Studio</i>
+    <span></span>
+  </div>
+  <h1>Soft Life <em>Image Engine</em></h1>
+  <p class="header-sub">Editorial prompt system for feminine luxury visuals</p>
+</header>
+ 
+<div class="main-container">
+ 
+  <!-- PRESETS BAR -->
+  <div class="presets-bar">
+    <div class="presets-label">Content Mode Presets</div>
+    <div class="presets-scroll">
+      <button class="preset-btn" data-preset="soft-morning"      onclick="applyPreset('soft-morning', this)">      <span class="preset-dot"></span> Soft Morning</button>
+      <button class="preset-btn" data-preset="soft-trust"        onclick="applyPreset('soft-trust', this)">        <span class="preset-dot"></span> Soft Trust</button>
+      <button class="preset-btn" data-preset="becoming-her"      onclick="applyPreset('becoming-her', this)">      <span class="preset-dot"></span> Becoming Her</button>
+      <button class="preset-btn" data-preset="soft-power"        onclick="applyPreset('soft-power', this)">        <span class="preset-dot"></span> Soft Power</button>
+      <button class="preset-btn" data-preset="baddie-alter-ego"  onclick="applyPreset('baddie-alter-ego', this)">  <span class="preset-dot"></span> Baddie Alter Ego</button>
+      <button class="preset-btn" data-preset="ruthless-authority" onclick="applyPreset('ruthless-authority', this)"><span class="preset-dot"></span> Ruthless Authority</button>
+      <button class="preset-btn" data-preset="cover-statement"   onclick="applyPreset('cover-statement', this)">   <span class="preset-dot"></span> Cover Statement</button>
+      <button class="preset-btn" data-preset="editorial-collage" onclick="applyPreset('editorial-collage', this)"> <span class="preset-dot"></span> Editorial Collage</button>
+    </div>
+  </div>
+ 
+  <!-- ENGINE GRID -->
+  <div class="engine-grid">
+ 
+    <!-- LEFT: INPUT PANEL -->
+    <div class="card">
+      <div class="card-label">Inputs</div>
+ 
+      <!-- Preset guidance badge (shown when a preset is active) -->
+      <div class="preset-guidance" id="presetGuidance">
+        <div class="preset-guidance-name" id="presetGuidanceName"></div>
+        <div class="preset-guidance-text" id="presetGuidanceText"></div>
+        <div class="preset-meta" id="presetGuidanceMeta"></div>
+      </div>
+ 
+      <!-- Image upload -->
+      <div class="field">
+        <label>Reference Image</label>
+        <div class="image-uploader" id="uploaderArea">
+          <input type="file" accept="image/*" id="imageInput" onchange="handleImageUpload(this)">
+          <img id="imagePreview" alt="Preview">
+          <div id="uploadPlaceholder">
+            <div class="upload-icon">⬡</div>
+            <div class="upload-text">Click or drag to upload reference</div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Quote -->
+      <div class="field">
+        <label>Quote or Statement</label>
+        <textarea id="quoteInput" placeholder="Enter your quote exactly as it should appear…" rows="3"></textarea>
+        <div class="example-pills">
+          <span class="pill" onclick="setQuote(this)">She is not waiting to arrive.</span>
+          <span class="pill" onclick="setQuote(this)">Quiet is not the same as soft.</span>
+          <span class="pill" onclick="setQuote(this)">I decided my peace was non-negotiable.</span>
+          <span class="pill" onclick="setQuote(this)">She built the life, then stepped into it.</span>
+        </div>
+      </div>
+ 
+      <!-- Style / Post / Mood -->
+      <div class="selectors-row">
+        <div>
+          <label>Style</label>
+          <select id="styleSelect">
+            <option value="Soft">Soft</option>
+            <option value="Bridge">Bridge</option>
+            <option value="Baddie">Baddie</option>
+            <option value="Ruthless">Ruthless</option>
+          </select>
+        </div>
+        <div>
+          <label>Post Type</label>
+          <select id="postTypeSelect">
+            <option value="Portrait">Portrait</option>
+            <option value="Collage">Collage</option>
+            <option value="Lifestyle">Lifestyle</option>
+            <option value="Cover">Cover</option>
+          </select>
+        </div>
+        <div>
+          <label>Mood</label>
+          <select id="moodSelect">
+            <option value="Calm">Calm</option>
+            <option value="Becoming">Becoming</option>
+            <option value="Magnetic">Magnetic</option>
+            <option value="Dominant">Dominant</option>
+          </select>
+        </div>
+      </div>
+ 
+      <!-- Optional fields -->
+      <div class="field">
+        <label>Scene Notes <span style="opacity:0.5; font-size:0.65rem;">(optional)</span></label>
+        <input type="text" id="sceneInput" placeholder="e.g. sunlit bedroom, marble countertop, rooftop morning…">
+        <div class="example-pills" style="margin-top:7px;">
+          <span class="pill" onclick="setScene(this)">sunlit bedroom morning</span>
+          <span class="pill" onclick="setScene(this)">minimalist hotel suite</span>
+          <span class="pill" onclick="setScene(this)">rooftop terrace golden hour</span>
+          <span class="pill" onclick="setScene(this)">sleek home office</span>
+        </div>
+      </div>
+ 
+      <div class="field">
+        <label>Dominant Keyword Override <span style="opacity:0.5; font-size:0.65rem;">(optional — auto-generated if blank)</span></label>
+        <input type="text" id="keywordInput" placeholder="e.g. PEACE · DECIDED · SOVEREIGN · ARRIVED">
+      </div>
+ 
+      <div class="field">
+        <label>CTA / Bridge Line <span style="opacity:0.5; font-size:0.65rem;">(optional)</span></label>
+        <input type="text" id="ctaInput" placeholder="e.g. Link in bio. · Save this. · You already know.">
+      </div>
+ 
+      <button class="btn-generate" onclick="generateAll()">
+        <span>Generate Prompt</span>
+      </button>
+    </div>
+ 
+    <!-- RIGHT: OUTPUT PANEL -->
+    <div class="card" id="outputPanel">
+      <div class="card-label">Outputs</div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-state-icon">◌</div>
+        <p>Your editorial prompt<br>will appear here.</p>
+      </div>
+      <div id="outputsContainer" style="display:none;">
+ 
+        <div class="output-field">
+          <div class="output-label">
+            <span class="output-label-text">Final Nano Banana Prompt</span>
+            <button class="btn-copy" onclick="copyField('promptOutput', this)">Copy</button>
+          </div>
+          <div class="output-content" id="promptOutput"></div>
+        </div>
+ 
+        <div class="output-field">
+          <div class="output-label">
+            <span class="output-label-text">Dominant Keyword</span>
+            <button class="btn-copy" onclick="copyField('keywordOutput', this)">Copy</button>
+          </div>
+          <div class="output-content keyword-display" id="keywordOutput"></div>
+        </div>
+ 
+        <div class="output-field">
+          <div class="output-label">
+            <span class="output-label-text">Caption</span>
+            <button class="btn-copy" onclick="copyField('captionOutput', this)">Copy</button>
+          </div>
+          <div class="output-content" id="captionOutput"></div>
+        </div>
+ 
+        <div class="output-field">
+          <div class="output-label">
+            <span class="output-label-text">Posting Angle</span>
+            <button class="btn-copy" onclick="copyField('angleOutput', this)">Copy</button>
+          </div>
+          <div class="output-content" id="angleOutput"></div>
+        </div>
+ 
+        <div class="output-field">
+          <div class="output-label">
+            <span class="output-label-text">Text Hierarchy</span>
+            <button class="btn-copy" onclick="copyField('hierarchyOutput', this)">Copy</button>
+          </div>
+          <div class="output-content" id="hierarchyOutput"></div>
+        </div>
+ 
+        <div class="output-actions">
+          <button class="btn-action btn-regen" onclick="generateAll()">↺ Regenerate</button>
+          <button class="btn-action btn-clear" onclick="clearOutputs()">Clear</button>
+        </div>
+      </div>
+    </div>
+ 
+  </div><!-- /engine-grid -->
+ 
+  <!-- ─── PROMPT LIBRARY ─── -->
+  <div class="section-divider"><span>Prompt Library</span></div>
+  <div class="card">
+    <div class="card-label">Base Logic & Examples</div>
+    <div class="tabs-header">
+      <button class="tab-btn active" onclick="switchTab('lib', 'soft', this)">Soft Life</button>
+      <button class="tab-btn" onclick="switchTab('lib', 'bridge', this)">Soft Power Bridge</button>
+      <button class="tab-btn" onclick="switchTab('lib', 'baddie', this)">Baddie Alter Ego</button>
+      <button class="tab-btn" onclick="switchTab('lib', 'ruthless', this)">Ruthless Authority</button>
+    </div>
+ 
+    <div class="tab-pane active" id="lib-soft">
+      <div class="library-card">
+        <span class="style-tag">Soft Life</span>
+        <h4>Calm · Healing · Feminine Trust</h4>
+        <p>The Soft style creates images that feel like a warm exhale. Blush and cream palettes, diffused natural light, relaxed but elevated styling. Ideal for self-trust content, slow living aesthetics, and audience relationship-building.</p>
+        <p><strong style="font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-muted);">Emotional Job:</strong> Make her feel safe. Make her want to slow down.</p>
+        <div class="example-prompt">"She is not waiting to arrive.", ultra-realistic high-fashion editorial portrait of a feminine woman with soft direct eye contact, close portrait composition, soft diffused golden morning light, cream and blush palette, silk robe and minimal jewelry, serene bedroom setting, oversized editorial keyword "ARRIVED" placed in faded serif typography, quote in clean readable type, strong negative space, emotionally warm composition, luminous skin texture, magazine editorial quality.</div>
+      </div>
+    </div>
+ 
+    <div class="tab-pane" id="lib-bridge">
+      <div class="library-card">
+        <span class="style-tag">Soft Power Bridge</span>
+        <h4>Becoming · Transitional · Identity Shift</h4>
+        <p>Bridge is the energy of stepping forward. Not yet arrived, but no longer who she was. Warm neutrals with more intention in the styling, elevated body language, thoughtful composition. Perfect for "becoming her" content and identity transformation arcs.</p>
+        <p><strong style="font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-muted);">Emotional Job:</strong> Make her feel seen in transition. Make her want to grow.</p>
+        <div class="example-prompt">"I decided my peace was non-negotiable.", ultra-realistic editorial image of a feminine woman mid-step in a transitional scene, golden editorial light with soft contrast, warm ivory and dusty blush palette, elevated considered styling — silk blouse, structured silhouette — aspirational lifestyle setting, oversized keyword "DECIDED" in editorial serif, quote rendered in clean readable type, identity-shift emotional frequency, detailed fashion photography, 8K quality.</div>
+      </div>
+    </div>
+ 
+    <div class="tab-pane" id="lib-baddie">
+      <div class="library-card">
+        <span class="style-tag">Baddie Alter Ego</span>
+        <h4>Magnetic · Bold · High-Status</h4>
+        <p>Baddie is the alter ego made visual. Glossy beauty lighting, luxury lifestyle elements, playful confidence, aspirational and irresistible. The woman in this image knows her worth and wears it effortlessly. Perfect for attraction-based content.</p>
+        <p><strong style="font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-muted);">Emotional Job:</strong> Make her want to become this version of herself.</p>
+        <div class="example-prompt">"She built the life, then stepped into it.", ultra-realistic high-fashion editorial of a magnetic feminine woman with bold direct eye contact, dramatic beauty lighting with glossy highlights, deep cream and bronze palette, luxury streetwear styling, high-status aspirational environment, oversized keyword "MAGNETIC" in bold editorial type, quote in clean large typography, high contrast composition, scroll-stopping energy, cinematic 8K fashion photography.</div>
+      </div>
+    </div>
+ 
+    <div class="tab-pane" id="lib-ruthless">
+      <div class="library-card">
+        <span class="style-tag">Ruthless Authority</span>
+        <h4>Dominant · Elite · Untouchable</h4>
+        <p>Ruthless is authority without apology. Cinematic contrast, structured tailoring, sharp eye contact. No softness to exploit. Cold palette, high contrast, minimal warmth. Designed for statement posts, standards content, and power positioning.</p>
+        <p><strong style="font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-muted);">Emotional Job:</strong> Make her feel the weight of her own standards.</p>
+        <div class="example-prompt">"Quiet is not the same as soft.", ultra-realistic cinematic editorial of a dominant feminine woman with sharp unwavering eye contact, high-contrast studio lighting, cool ivory and deep shadow palette, structured tailored styling — sharp blazer, clean silhouette — minimal luxury environment, oversized keyword "AUTHORITY" in stark editorial sans-serif, quote in cold clean type, commanding negative space, elite authority energy, 8K cinematic quality.</div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ─── CAPTION LIBRARY ─── -->
+  <div class="section-divider"><span>Caption Library</span></div>
+  <div class="card">
+    <div class="card-label">Caption Modes</div>
+    <p style="font-size:0.82rem; color:var(--ink-muted); margin-bottom:20px; line-height:1.7;">Select a caption mode below. Each generates a caption aligned to its energy. Your current quote and style will be used as the base.</p>
+    <div class="caption-grid" id="captionGrid">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+ 
+  <!-- ─── CONTENT STRATEGY ─── -->
+  <div class="section-divider"><span>Content Strategy</span></div>
+  <div class="card">
+    <div class="card-label">Posting Rhythm & Style Guide</div>
+ 
+    <div class="strategy-grid">
+      <div class="time-block">
+        <div class="time-header">☀ Morning Posts</div>
+        <h4>Soft · Trust · Relatability</h4>
+        <p>Morning is when audiences are open and receptive. Lead with softness, healing, and relatability. Create images that feel like a gentle nudge toward self-trust. Blush palettes, warm light, peaceful energy.</p>
+      </div>
+      <div class="time-block">
+        <div class="time-header">◐ Evening Posts</div>
+        <h4>Power · Baddie · Authority</h4>
+        <p>Evening is when she's winding down but dreaming up. This is when aspirational content lands hardest. Lead with identity, standards, and magnetic attraction. Higher contrast, bolder energy.</p>
+      </div>
+    </div>
+ 
+    <div class="card-label" style="margin-top:8px;">Style Guide</div>
+    <div class="style-use-grid">
+      <div class="style-use-card soft">
+        <div class="suc-name">Soft</div>
+        <p><strong>Best for:</strong> Trust-building, self-care, slow living, audience warmth.<br><strong>Triggers:</strong> Safety · Comfort · Relatability · Calm desire</p>
+      </div>
+      <div class="style-use-card bridge">
+        <div class="suc-name">Bridge</div>
+        <p><strong>Best for:</strong> Becoming content, identity shifts, growth arcs, real talk.<br><strong>Triggers:</strong> Recognition · Hope · Forward motion · Inner knowing</p>
+      </div>
+      <div class="style-use-card baddie">
+        <div class="suc-name">Baddie</div>
+        <p><strong>Best for:</strong> Alter ego, aspirational posts, lifestyle content, attraction.<br><strong>Triggers:</strong> Desire · Magnetism · Aspiration · I want to be her</p>
+      </div>
+      <div class="style-use-card ruthless">
+        <div class="suc-name">Ruthless</div>
+        <p><strong>Best for:</strong> Standards content, authority posts, statement visuals, positioning.<br><strong>Triggers:</strong> Respect · Awe · Standards · She means business</p>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ─── BEST PRACTICES ─── -->
+  <div class="section-divider"><span>Best Practices</span></div>
+  <div class="best-practices">
+    <div class="bp-icon">◈</div>
+    <div>
+      <div class="bp-title">One emotional job per image. Every time.</div>
+      <ul class="bp-rules">
+        <li>Keep the face clearly visible — always. No cropping, no obscuring.</li>
+        <li>Eye contact or strong facial presence is non-negotiable.</li>
+        <li>Keep text readable — contrast, size, and placement matter.</li>
+        <li>Never overcrowd the frame — let the negative space breathe.</li>
+        <li>Quote must appear exactly as written — no paraphrasing.</li>
+        <li>No duplicate text, no repeated lines in any layout.</li>
+        <li>Each image has one emotional job. Focus the whole frame on it.</li>
+        <li>When in doubt, go cleaner, not busier.</li>
+      </ul>
+    </div>
+  </div>
+ 
+</div><!-- /main-container -->
+ 
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+ 
+<script>
+// ─── DATA ───────────────────────────────────────────
+ 
+const STYLE_PROFILES = {
+  Soft: {
+    lighting: 'soft natural diffused light, warm golden morning glow',
+    palette: 'cream, blush, warm white, champagne',
+    styling: 'effortless feminine wardrobe, silk, linen, soft organic textures, relaxed luxury',
+    environment: 'serene intimate setting, sunlit and airy',
+    energy: 'emotionally warm, healing, self-trusting, calm',
+    typographyStyle: 'flowing editorial serif typography',
+    contrast: 'low-to-medium contrast, soft tonal range',
+    keywords: ['PEACE', 'ARRIVED', 'SOFT', 'TRUST', 'CHOSEN', 'STILL', 'HOME', 'GRACE', 'BLOOM', 'SAFE'],
+    angles: ['Soft trust post', 'Self-trust content', 'Warm relatability post', 'Healing energy visual'],
+    captionOpeners: [
+      'She chose herself, quietly.',
+      'This is what peace looks like from the inside.',
+      'Nothing loud. Everything intentional.',
+      'She moved slow because she already knew.',
+      'Soft is not weakness. Soft is chosen.'
+    ]
+  },
+  Bridge: {
+    lighting: 'golden editorial light with soft intentional contrast',
+    palette: 'warm ivory, dusty blush, soft gold, warm neutrals',
+    styling: 'elevated considered styling, intentional layers, silk and structured softness',
+    environment: 'transitional aspirational space, between comfort and ambition',
+    energy: 'becoming, growing, stepping forward, identity-in-motion',
+    typographyStyle: 'clean editorial serif with intentional weight contrast',
+    contrast: 'medium contrast, warm and controlled',
+    keywords: ['BECOMING', 'DECIDED', 'STEPPING', 'FORWARD', 'NEXT', 'HER', 'SHIFT', 'READY', 'RISING', 'CHOSEN'],
+    angles: ['Identity shift post', 'Becoming her visual', 'Transitional identity content', 'Growth arc post'],
+    captionOpeners: [
+      'She is not who she was last year.',
+      'The version of her that decided — she was right.',
+      'Becoming her looks exactly like this.',
+      'She did not wait for permission.',
+      'Growth is quieter than people expect.'
+    ]
+  },
+  Baddie: {
+    lighting: 'dramatic beauty lighting, glossy high-contrast highlights, sun flare or cinematic warmth',
+    palette: 'deep cream, bronze, honey gold, warm champagne, high visual contrast',
+    styling: 'luxury streetwear, elevated glam, confident high-status fits, jewelry, bold silhouette',
+    environment: 'high-status aspirational setting, luxury lifestyle aesthetic',
+    energy: 'magnetic, irresistible, playful power, alter ego energy',
+    typographyStyle: 'bold modern editorial typography, oversized and high-contrast',
+    contrast: 'high contrast, punchy, cinematic',
+    keywords: ['MAGNETIC', 'CHOSEN', 'STATUS', 'DESIRED', 'RARE', 'ICONIC', 'HER', 'ARRIVED', 'FATAL', 'MAIN'],
+    angles: ['Alter ego magnetism post', 'High-status attraction visual', 'Aspirational identity post', 'She is the vision content'],
+    captionOpeners: [
+      'You wanted her. She decided herself.',
+      'The vision was never for everyone.',
+      'She turned the dream into the address.',
+      'She did not glow up. She revealed herself.',
+      'The upgrade was always internal.'
+    ]
+  },
+  Ruthless: {
+    lighting: 'cinematic high-contrast studio lighting, sharp definition, dramatic shadow structure',
+    palette: 'cool ivory, deep shadow, structured neutrals, black and champagne accents',
+    styling: 'sharp structured tailoring, minimal luxury, authority dressing, precise silhouette',
+    environment: 'minimal dominant setting, clean and commanding, architectural or stripped',
+    energy: 'dominant, untouchable, elite, standard-setting, cold power',
+    typographyStyle: 'stark cold editorial sans-serif or high-contrast serif, unflinching weight',
+    contrast: 'high contrast, cold, cinematic, uncompromising',
+    keywords: ['STANDARDS', 'DECIDED', 'SOVEREIGN', 'AUTHORITY', 'FINAL', 'COLD', 'CHOSEN', 'NO', 'DONE', 'SHARP'],
+    angles: ['Ruthless authority post', 'Standard-setting visual', 'Power positioning content', 'Cold statement post'],
+    captionOpeners: [
+      'Her standards were not negotiable. They never were.',
+      'She did not soften herself for comfort. Hers or theirs.',
+      'The answer was always no. She just said it clearly now.',
+      'She is not cold. She is decided.',
+      'Authority does not explain itself.'
+    ]
+  }
+};
+ 
+const POST_TYPE_PROFILES = {
+  Portrait: 'close-up editorial portrait, face dominant in frame, intense facial presence, minimal environmental elements, strong bokeh depth of field, face fills the narrative',
+  Collage: 'editorial collage composition with three to four carefully curated support elements, story-led layout, magazine spread energy, deliberate spacing — never cluttered',
+  Lifestyle: 'aspirational lifestyle scene, lived-in luxury aesthetic, natural but premium environment, architectural and environmental storytelling, aspirational realism',
+  Cover: 'luxury magazine cover composition, three-quarter or full-body framing, large statement typography fully integrated into the visual hierarchy, commanding presence'
+};
+ 
+const MOOD_PROFILES = {
+  Calm: 'peaceful inner stillness, quiet certainty, zero urgency, total self-possession',
+  Becoming: 'transitional identity frequency, stepping into herself, quiet unstoppable confidence',
+  Magnetic: 'irresistible pull, charismatic high-status presence, people cannot look away',
+  Dominant: 'commanding authority, sharp non-negotiable standards, elite untouchable energy'
+};
+ 
+const CAPTION_MODES = [
+  {
+    id: 'soft',
+    name: 'Soft',
+    tone: 'Warm · Intimate · Safe',
+    template: (q, s) => {
+      const sp = STYLE_PROFILES[s] || STYLE_PROFILES.Soft;
+      const opener = sp.captionOpeners[Math.floor(Math.random() * sp.captionOpeners.length)];
+      return `${opener}\n\n${q ? '"' + q.trim() + '"' : ''}\n\nSave this if it found you.`;
+    }
+  },
+  {
+    id: 'cold',
+    name: 'Cold',
+    tone: 'Sharp · Minimal · Direct',
+    template: (q, s) => {
+      const closers = ['That is all.', 'No further context needed.', 'Read that again.', 'Sit with it.'];
+      const c = closers[Math.floor(Math.random() * closers.length)];
+      return `${q ? '"' + q.trim() + '"' : 'She already knew.'}\n\n${c}`;
+    }
+  },
+  {
+    id: 'luxury',
+    name: 'Luxury',
+    tone: 'Refined · Elevated · Editorial',
+    template: (q, s) => {
+      return `The details were never for everyone.\n\n${q ? '"' + q.trim() + '"' : ''}\n\nEverything curated. Everything chosen.\n\nShe is not for display — she is the standard.`;
+    }
+  },
+  {
+    id: 'dangerous',
+    name: 'Dangerous',
+    tone: 'Bold · Magnetic · Unapologetic',
+    template: (q, s) => {
+      const openers = ['She is not a soft warning.', 'There is nothing safe about a woman who knows her worth.', 'She chose herself — loudly.', 'Some versions of her were made to be feared.'];
+      const o = openers[Math.floor(Math.random() * openers.length)];
+      return `${o}\n\n${q ? '"' + q.trim() + '"' : ''}\n\nBookmark that.`;
+    }
+  },
+  {
+    id: 'becoming',
+    name: 'Becoming Her',
+    tone: 'Aspirational · Transitional · Hopeful',
+    template: (q, s) => {
+      return `She is not finished. She is becoming.\n\n${q ? '"' + q.trim() + '"' : ''}\n\nThe version of you that reads this — she already knows what to do.\n\nTrust her.`;
+    }
+  }
+];
+ 
+// ─── PROMPT ENGINE ──────────────────────────────────
+ 
+function generateKeyword(style, mood, quote) {
+  const sp = STYLE_PROFILES[style] || STYLE_PROFILES.Soft;
+  const pool = sp.keywords;
+  // Use quote length as variation seed
+  const idx = (quote ? quote.length : 7) % pool.length;
+  return pool[idx];
+}
+ 
+function buildPrompt(inputs) {
+  const { quote, style, postType, mood, sceneNotes, keyword, cta } = inputs;
+  const sp = STYLE_PROFILES[style] || STYLE_PROFILES.Soft;
+  const pp = POST_TYPE_PROFILES[postType] || POST_TYPE_PROFILES.Portrait;
+  const mp = MOOD_PROFILES[mood] || MOOD_PROFILES.Calm;
+ 
+  const autoKeyword = keyword && keyword.trim() !== '' ? keyword.trim().toUpperCase() : generateKeyword(style, mood, quote);
+ 
+  const quoteLen = quote ? quote.trim().length : 0;
+  const layoutNote = quoteLen < 40
+    ? 'treated as a cover statement, large and typographically dominant'
+    : 'typographically refined for readability, clean hierarchical layout';
+ 
+  const quoteBlock = quote && quote.trim() !== ''
+    ? `"${quote.trim()}"`
+    : '"[your quote]"';
+ 
+  let prompt = `${quoteBlock}, ultra-realistic high-fashion editorial image of a feminine woman with clearly visible face and strong direct eye contact, ${pp}, ${sp.lighting}, ${sp.palette} color palette, ${sp.styling}, set in a ${sp.environment}`;
+ 
+  if (sceneNotes && sceneNotes.trim() !== '') {
+    prompt += ` — specifically: ${sceneNotes.trim()}`;
+  }
+ 
+  prompt += `, ${sp.energy} emotional atmosphere, ${mp}, oversized editorial keyword "${autoKeyword}" displayed with intentional typographic presence using ${sp.typographyStyle}, quote text ${layoutNote} — displayed exactly as written, never repeated, never cluttered, premium magazine layout integration, ${sp.contrast}, strong deliberate negative space, emotionally sharp scroll-stopping composition, luminous realistic skin texture with fine detail, premium fashion photography, 8K editorial resolution`;
+ 
+  if (cta && cta.trim() !== '') {
+    prompt += `, closing bridge line at the bottom: "${cta.trim()}"`;
+  }
+ 
+  return { prompt, autoKeyword };
+}
+ 
+function buildCaption(style, quote) {
+  const sp = STYLE_PROFILES[style] || STYLE_PROFILES.Soft;
+  const opener = sp.captionOpeners[Math.floor(Math.random() * sp.captionOpeners.length)];
+  const q = quote && quote.trim() !== '' ? `\n\n"${quote.trim()}"` : '';
+  return `${opener}${q}\n\nSave this if it found you.`;
+}
+ 
+function buildAngle(style, postType) {
+  const sp = STYLE_PROFILES[style] || STYLE_PROFILES.Soft;
+  const pool = sp.angles;
+  const ptMap = {
+    Portrait: 0, Collage: 1, Lifestyle: 2, Cover: 3
+  };
+  const idx = (ptMap[postType] || 0) % pool.length;
+  return pool[idx];
+}
+ 
+function buildHierarchy(postType, style) {
+  const hierarchies = {
+    Portrait: `— Headline: centered or upper third, largest weight\n— Quote: mid-frame, clean serif, breathing room above and below\n— Keyword: vertical along edge or background, faded and oversized\n— Closing line: bottom, smallest, soft weight`,
+    Collage: `— Lead image: dominant top-left or center-left, largest element\n— Quote: upper right or centered overlay, readable white space around it\n— Support elements: 3 maximum, balanced grid spacing\n— Keyword: behind or beside the lead image, scaled up and faded`,
+    Lifestyle: `— Scene: full bleed, aspirational and detailed\n— Quote: floated in the upper or lower third, white space protected\n— Keyword: large and faded in the background plane\n— CTA / bridge line: bottom edge, small and clean`,
+    Cover: `— Masthead-style headline: top, full width, largest type\n— Subject image: centered, full presence, face prominent\n— Quote: below the fold or over lower body, clean hierarchy\n— Keyword: background plane, massive scale, 30% opacity`
+  };
+ 
+  const styleNote = {
+    Soft: '— Typography feels: warm, flowing, intimate',
+    Bridge: '— Typography feels: considered, forward-moving, intentional',
+    Baddie: '— Typography feels: bold, high-contrast, magnetic',
+    Ruthless: '— Typography feels: cold, stark, commanding'
+  };
+ 
+  return `${hierarchies[postType] || hierarchies.Portrait}\n${styleNote[style] || ''}`;
+}
+ 
+// ─── MAIN GENERATE ──────────────────────────────────
+ 
+function generateAll() {
+  const quote = document.getElementById('quoteInput').value;
+  const style = document.getElementById('styleSelect').value;
+  const postType = document.getElementById('postTypeSelect').value;
+  const mood = document.getElementById('moodSelect').value;
+  const sceneNotes = document.getElementById('sceneInput').value;
+  const keyword = document.getElementById('keywordInput').value;
+  const cta = document.getElementById('ctaInput').value;
+ 
+  const btn = document.querySelector('.btn-generate');
+  btn.classList.add('loading');
+ 
+  // Show shimmer
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('outputsContainer').style.display = 'block';
+ 
+  ['promptOutput','keywordOutput','captionOutput','angleOutput','hierarchyOutput'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.add('generating');
+    el.textContent = 'Generating...';
+  });
+ 
+  setTimeout(() => {
+    const inputs = { quote, style, postType, mood, sceneNotes, keyword, cta };
+    const { prompt, autoKeyword } = buildPrompt(inputs);
+    const caption = buildCaption(style, quote);
+    const angle = buildAngle(style, postType);
+    const hierarchy = buildHierarchy(postType, style);
+ 
+    ['promptOutput','keywordOutput','captionOutput','angleOutput','hierarchyOutput'].forEach(id => {
+      document.getElementById(id).classList.remove('generating');
+    });
+ 
+    document.getElementById('promptOutput').textContent = prompt;
+    document.getElementById('keywordOutput').textContent = autoKeyword;
+    document.getElementById('captionOutput').textContent = caption;
+    document.getElementById('angleOutput').textContent = angle;
+    document.getElementById('hierarchyOutput').textContent = hierarchy;
+ 
+    btn.classList.remove('loading');
+    showToast('Prompt generated ✦');
+ 
+    // Refresh captions
+    renderCaptionLibrary(style, quote);
+  }, 900);
+}
+ 
+function clearOutputs() {
+  document.getElementById('emptyState').style.display = 'block';
+  document.getElementById('outputsContainer').style.display = 'none';
+  ['promptOutput','keywordOutput','captionOutput','angleOutput','hierarchyOutput'].forEach(id => {
+    document.getElementById(id).textContent = '';
+  });
+  showToast('Cleared');
+}
+ 
+// ─── CAPTION LIBRARY ──────────────────────────────
+ 
+function renderCaptionLibrary(activeStyle, quote) {
+  const grid = document.getElementById('captionGrid');
+  grid.innerHTML = '';
+  CAPTION_MODES.forEach(mode => {
+    const card = document.createElement('div');
+    card.className = `caption-card ${mode.id}`;
+    const generatedCaption = mode.template(quote || '', activeStyle || 'Soft');
+    card.innerHTML = `
+      <h4>${mode.name}</h4>
+      <div style="font-size:0.65rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-muted); font-weight:400; margin-bottom:10px;">${mode.tone}</div>
+      <p>${generatedCaption.replace(/\n/g, '<br>')}</p>
+      <button class="use-caption-btn" onclick="copyText(${JSON.stringify(generatedCaption)})">Copy Caption ↗</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+ 
+// ─── UTILITIES ──────────────────────────────────────
+ 
+function copyField(id, btn) {
+  const text = document.getElementById(id).textContent;
+  if (!text || text.trim() === '') return;
+  copyText(text);
+  btn.textContent = 'Copied ✓';
+  btn.classList.add('copied');
+  setTimeout(() => {
+    btn.textContent = 'Copy';
+    btn.classList.remove('copied');
+  }, 2000);
+}
+ 
+function copyText(text) {
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard ✦'));
+}
+ 
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+ 
+function setQuote(el) {
+  document.getElementById('quoteInput').value = el.textContent;
+}
+ 
+function setScene(el) {
+  document.getElementById('sceneInput').value = el.textContent;
+}
+ 
+function handleImageUpload(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const preview = document.getElementById('imagePreview');
+      const placeholder = document.getElementById('uploadPlaceholder');
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+      placeholder.style.display = 'none';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+ 
+function switchTab(group, tab, btn) {
+  document.querySelectorAll(`[id^="${group}-"]`).forEach(p => p.classList.remove('active'));
+  btn.closest('.card').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`${group}-${tab}`).classList.add('active');
+  btn.classList.add('active');
+}
+ 
+// ─── PRESETS ────────────────────────────────────────
+ 
+const PRESETS = {
+  'soft-morning': {
+    label: 'Soft Morning',
+    style: 'Soft',
+    mood: 'Calm',
+    postType: 'Lifestyle',
+    captionTone: 'soft',
+    scene: 'sunlit bedroom, soft morning light, warm tea in hand',
+    keyword: 'PEACE',
+    cta: 'Save this for the morning you need it.',
+    guidance: 'A warm, slow-living morning visual. Feels like a breath. Perfect for trust-building and audience warmth. Post before 9am for highest reach.',
+    metaTags: ['Soft Style', 'Calm Mood', 'Lifestyle Frame', 'Warm Caption']
+  },
+  'soft-trust': {
+    label: 'Soft Trust',
+    style: 'Soft',
+    mood: 'Calm',
+    postType: 'Portrait',
+    captionTone: 'soft',
+    scene: 'quiet intimate interior, natural diffused light',
+    keyword: 'TRUST',
+    cta: 'She already knows.',
+    guidance: 'Face-forward, emotionally open portrait. Designed to create safety and connection. Your audience should feel seen. Best used when building relationship equity.',
+    metaTags: ['Soft Style', 'Calm Mood', 'Portrait Frame', 'Intimate Caption']
+  },
+  'becoming-her': {
+    label: 'Becoming Her',
+    style: 'Bridge',
+    mood: 'Becoming',
+    postType: 'Portrait',
+    captionTone: 'becoming',
+    scene: 'transitional space, soft golden afternoon light',
+    keyword: 'BECOMING',
+    cta: 'The version of you reading this already knows.',
+    guidance: 'Identity-shift energy. She is not who she was — not yet who she is becoming. Speak to the woman in the middle. This post should make her feel recognised and pulled forward.',
+    metaTags: ['Bridge Style', 'Becoming Mood', 'Portrait Frame', 'Aspirational Caption']
+  },
+  'soft-power': {
+    label: 'Soft Power',
+    style: 'Bridge',
+    mood: 'Becoming',
+    postType: 'Cover',
+    captionTone: 'luxury',
+    scene: 'elevated architectural setting, golden hour light, clean lines',
+    keyword: 'DECIDED',
+    cta: 'Everything changed when she decided.',
+    guidance: 'Elevated and intentional. Bridge energy meeting cover-level composition. She is soft AND powerful — this image makes both visible simultaneously. Use for authority-building without cold energy.',
+    metaTags: ['Bridge Style', 'Becoming Mood', 'Cover Frame', 'Luxury Caption']
+  },
+  'baddie-alter-ego': {
+    label: 'Baddie Alter Ego',
+    style: 'Baddie',
+    mood: 'Magnetic',
+    postType: 'Lifestyle',
+    captionTone: 'dangerous',
+    scene: 'luxury lifestyle aspirational setting, warm cinematic light',
+    keyword: 'MAGNETIC',
+    cta: 'The vision was never for everyone.',
+    guidance: 'This is her alter ego made visible. Aspirational, irresistible, high-status. The viewer should want to become this version of themselves. Use for attraction content, alter ego reveals, and lifestyle posts.',
+    metaTags: ['Baddie Style', 'Magnetic Mood', 'Lifestyle Frame', 'Bold Caption']
+  },
+  'ruthless-authority': {
+    label: 'Ruthless Authority',
+    style: 'Ruthless',
+    mood: 'Dominant',
+    postType: 'Cover',
+    captionTone: 'cold',
+    scene: 'minimal commanding space, architectural, structured shadow',
+    keyword: 'STANDARDS',
+    cta: 'That is all.',
+    guidance: 'No softness. No explanation. Dominant authority with clean composition. Use for standards content, positioning posts, and any moment you need the audience to feel the weight of her certainty.',
+    metaTags: ['Ruthless Style', 'Dominant Mood', 'Cover Frame', 'Cold Caption']
+  },
+  'cover-statement': {
+    label: 'Cover Statement',
+    style: 'Ruthless',
+    mood: 'Dominant',
+    postType: 'Cover',
+    captionTone: 'cold',
+    scene: 'luxury magazine set, high-contrast structured backdrop',
+    keyword: 'SOVEREIGN',
+    cta: 'Read that again.',
+    guidance: 'Maximum visual authority. Think luxury magazine cover — large typography, commanding presence, zero noise. The quote must land like a headline. Every element serves the statement.',
+    metaTags: ['Ruthless Style', 'Dominant Mood', 'Cover Frame', 'Minimal Caption']
+  },
+  'editorial-collage': {
+    label: 'Editorial Collage',
+    style: 'Bridge',
+    mood: 'Becoming',
+    postType: 'Collage',
+    captionTone: 'becoming',
+    scene: 'curated story elements, editorial magazine layout, warm neutral tones',
+    keyword: 'HER',
+    cta: 'Save this. Come back to it.',
+    guidance: 'Story-led editorial collage. Three to four elements max — each one earning its place. Think magazine spread, not mood board. Every element should reinforce the same emotional job.',
+    metaTags: ['Bridge Style', 'Becoming Mood', 'Collage Frame', 'Story Caption']
+  }
+};
+ 
+function applyPreset(id, btn) {
+  const preset = PRESETS[id];
+  if (!preset) return;
+ 
+  // Update selects
+  setSelectValue('styleSelect', preset.style);
+  setSelectValue('postTypeSelect', preset.postType);
+  setSelectValue('moodSelect', preset.mood);
+ 
+  // Optional fields
+  document.getElementById('sceneInput').value = preset.scene || '';
+  document.getElementById('keywordInput').value = preset.keyword || '';
+  document.getElementById('ctaInput').value = preset.cta || '';
+ 
+  // Mark active button
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+ 
+  // Show guidance
+  const guidance = document.getElementById('presetGuidance');
+  document.getElementById('presetGuidanceName').textContent = preset.label;
+  document.getElementById('presetGuidanceText').textContent = preset.guidance;
+  const metaEl = document.getElementById('presetGuidanceMeta');
+  metaEl.innerHTML = preset.metaTags.map(t => `<span class="preset-meta-tag">${t}</span>`).join('');
+  guidance.classList.add('visible');
+ 
+  showToast(`${preset.label} preset loaded ✦`);
+}
+ 
+function setSelectValue(id, value) {
+  const sel = document.getElementById(id);
+  for (let i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === value) {
+      sel.selectedIndex = i;
+      break;
+    }
+  }
+}
+ 
+// ─── INIT ────────────────────────────────────────────
+ 
+document.addEventListener('DOMContentLoaded', () => {
+  renderCaptionLibrary('Soft', '');
+});
+</script>
+</body>
+</html>
